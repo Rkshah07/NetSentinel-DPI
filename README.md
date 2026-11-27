@@ -26,6 +26,18 @@
 
 ---
 
+## Tech Stack
+
+| Category | Technologies & Standards |
+| --- | --- |
+| **Core Engine** | C++17 (`std::thread`, `std::mutex`, `std::condition_variable`, `std::atomic`, `std::unordered_map`, `std::optional`) |
+| **Networking & Protocols** | PCAP Binary Format, Ethernet (L2), IPv4 (L3), TCP / UDP (L4), TLS 1.2 / 1.3 Client Hello SNI, HTTP `Host`, DNS |
+| **Build & Tooling** | CMake 3.16+, `g++` / `clang++` / MSVC, Python 3 (`generate_test_pcap.py`) |
+| **Web Live Analyzer** | HTML5, CSS3, Vanilla JavaScript (`Uint8Array` / `DataView` binary parser), GitHub Pages |
+| **CI/CD & DevOps** | GitHub Actions (`ubuntu-latest` automated CMake build & PCAP verification) |
+
+---
+
 ## System Architecture
 
 ```text
