@@ -1,0 +1,20 @@
+# Build artifacts
+build/
+*.exe
+*.out
+*.o
+*.obj
+dpi_engine
+netsentinel_dpi
+netsentinel_simple
+
+# Generated capture outputs
+output.pcap
+filtered.pcap
+test_out.pcap
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

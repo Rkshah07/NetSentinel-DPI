@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetSentinel-DPI — Interactive Deep Packet Inspection &amp; Flow Analyzer</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --surface-2: #182238;
+      --border: #253352;
+      --text: #e6edf7;
+      --muted: #8fa3c4;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #13203b 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container { max-width: 1260px; margin: 0 auto; padding: 24px 20px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand h1 { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 0.72rem; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: var(--mono);
+    }
+    .brand p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button, .btn-link {
+      font-family: var(--sans); font-size: 0.85rem; font-weight: 600;
+      padding: 9px 15px; border-radius: 8px; cursor: pointer; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); text-decoration: none;
+      transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover, .btn-link:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.1); }
+    button.danger { border-color: rgba(248, 113, 113, 0.45); color: var(--red); }
+
+    .grid-top { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 960px) { .grid-top { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    }
+    .card h2 {
+      font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 20px; text-align: center;
+      background: rgba(24, 34, 56, 0.45); cursor: pointer; transition: all 0.15s;
+    }
+    .dropzone.dragover, .dropzone:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.07); }
+    .dropzone p { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
+
+    .controls-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+    .field label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 8px 10px; font-size: 0.85rem; font-family: var(--mono);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+    .rule-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; min-height: 30px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-family: var(--mono);
+      background: rgba(248, 113, 113, 0.13); border: 1px solid rgba(248, 113, 113, 0.35); color: #fecaca;
+    }
+    .chip button {
+      background: none; border: none; color: #fecaca; padding: 0 2px; font-size: 0.9rem; cursor: pointer;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 960px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 540px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .stat .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat .value { font-size: 1.55rem; font-weight: 700; font-family: var(--mono); margin-top: 4px; }
+    .stat .value.green { color: var(--green); }
+    .stat .value.red { color: var(--red); }
+    .stat .value.accent { color: var(--accent); }
+
+    .grid-mid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 960px) { .grid-mid { grid-template-columns: 1fr; } }
+
+    .bar-row { display: grid; grid-template-columns: 110px 1fr 78px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 0.83rem; }
+    .bar-track { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 999px; }
+    .bar-fill.blocked { background: linear-gradient(90deg, #ef4444, #f97316); }
+    .mono { font-family: var(--mono); }
+
+    .arch-flow {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px;
+    }
+    .arch-node {
+      flex: 1; min-width: 110px; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 10px; text-align: center;
+    }
+    .arch-node .t { font-size: 0.76rem; font-weight: 700; color: var(--accent); }
+    .arch-node .s { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+    .arrow { color: var(--muted); font-weight: 700; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; max-height: 410px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--surface-2); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; position: sticky; top: 0; }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-family: var(--mono); font-weight: 600;
+    }
+    .pill.fwd { background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .pill.drop { background: rgba(248, 113, 113, 0.14); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
+    .pill.app { background: rgba(129, 140, 248, 0.14); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.35); }
+    .sni-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sni-tag {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px;
+      font-size: 0.78rem; font-family: var(--mono);
+    }
+    .sni-tag span { color: var(--accent); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>NetSentinel-DPI <span class="badge">v2.0 Web Analyzer</span></h1>
+        <p>Client-side binary PCAP parser, TLS Client Hello SNI &amp; HTTP Host inspector, 5-tuple flow tracker, and multi-threaded pipeline simulator.</p>
+      </div>
+      <div class="header-actions">
+        <button class="primary" id="btnSample">Load Sample Capture (77 Packets)</button>
+        <button id="btnDownloadPcap" disabled>Export Filtered .pcap</button>
+        <a class="btn-link" href="https://github.com/Rkshah07/NetSentinel-DPI" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </header>
+
+    <div class="grid-top">
+      <div class="card">
+        <h2><span>1. Packet Capture Input &amp; Pipeline Topology</span><span class="mono" id="fileLabel">No file loaded</span></h2>
+        <div class="dropzone" id="dropzone">
+          <strong>Drop any <code>.pcap</code> capture file here</strong> or click to browse
+          <p>Runs 100% locally in your browser using binary DataView parsing (Ethernet &rarr; IPv4 &rarr; TCP/UDP &rarr; TLS SNI / HTTP Host).</p>
+          <input type="file" id="fileInput" accept=".pcap,.cap" hidden />
+        </div>
+        <div class="controls-row">
+          <div class="field">
+            <label for="lbCount">Load Balancers (--lbs)</label>
+            <input type="number" id="lbCount" min="1" max="8" value="2" />
+          </div>
+          <div class="field">
+            <label for="fpPerLb">Fast Paths / LB (--fps)</label>
+            <input type="number" id="fpPerLb" min="1" max="8" value="2" />
+          </div>
+          <div class="field">
+            <label for="cliPreview">Equivalent C++ CLI Command</label>
+            <input type="text" id="cliPreview" readonly />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>2. Dynamic Blocking Policy</span><span class="mono" id="ruleCount">0 active rules</span></h2>
+        <div class="controls-row" style="margin-top:0">
+          <div class="field" style="max-width:130px">
+            <label for="ruleType">Rule Type</label>
+            <select id="ruleType">
+              <option value="app">--block-app</option>
+              <option value="ip">--block-ip</option>
+              <option value="domain">--block-domain</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ruleValue">Target (e.g. YouTube, 192.168.1.50, tiktok)</label>
+            <input type="text" id="ruleValue" placeholder="YouTube" value="YouTube" />
+          </div>
+          <div class="field" style="flex:0">
+            <label>&nbsp;</label>
+            <button class="primary" id="btnAddRule">Add Rule</button>
+          </div>
+        </div>
+        <div class="rule-chips" id="ruleChips"></div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btnPresetDefault">Apply Demo Rules (YouTube + 192.168.1.50)</button>
+          <button class="danger" id="btnClearRules">Clear Rules</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="label">Total Packets</div><div class="value accent" id="stTotal">0</div></div>
+      <div class="stat"><div class="label">Total Bytes</div><div class="value" id="stBytes">0</div></div>
+      <div class="stat"><div class="label">TCP / UDP</div><div class="value" id="stProto">0 / 0</div></div>
+      <div class="stat"><div class="label">Active Flows</div><div class="value" id="stFlows">0</div></div>
+      <div class="stat"><div class="label">Forwarded</div><div class="value green" id="stFwd">0</div></div>
+      <div class="stat"><div class="label">Dropped</div><div class="value red" id="stDrop">0</div></div>
+    </div>
+
+    <div class="grid-mid">
+      <div class="card">
+        <h2><span>Application Traffic Breakdown</span><span class="mono" id="appSummary">0 apps</span></h2>
+        <div id="appBars"></div>
+        <h2 style="margin-top:18px;"><span>Extracted Domains / TLS SNIs</span><span class="mono" id="sniCount">0 domains</span></h2>
+        <div class="sni-list" id="sniList"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>Consistent-Hash Pipeline Distribution</span><span class="mono" id="threadSummary">2 LBs / 4 FPs</span></h2>
+        <div class="arch-flow">
+          <div class="arch-node"><div class="t">PCAP Reader</div><div class="s" id="archReader">0 pkts</div></div>
+          <div class="arrow">&rarr;</div>
+          <div class="arch-node"><div class="t">Load Balancers</div><div class="s" id="archLbs">hash(5-tuple)</div></div>
+          <div class="arrow">&rarr;</div>
+          <div class="arch-node"><div class="t">Fast-Path Workers</div><div class="s" id="archFps">SNI + Rules</div></div>
+          <div class="arrow">&rarr;</div>
+          <div class="arch-node"><div class="t">Output Writer</div><div class="s" id="archOut">0 written</div></div>
+        </div>
+        <div id="threadBars"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Deep Inspection Tables</span><span class="mono" id="tableCount"></span></h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="flows">5-Tuple Flows</button>
+        <button class="tab" data-tab="packets">Packet Dissection</button>
+      </div>
+      <div class="table-wrap" id="tableWrap"></div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_PCAP_B64 = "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";
+
+    const rules = [
+      { type: "app", value: "YouTube" },
+      { type: "ip", value: "192.168.1.50" }
+    ];
+
+    let parsedCapture = null;
+    let lastSimulation = null;
+    let activeTab = "flows";
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function matchesDomain(host, domain) {
+      if (host.length < domain.length) return false;
+      const idx = host.lastIndexOf(domain);
+      if (idx === -1 || idx + domain.length !== host.length) return false;
+      return idx === 0 || host[idx - 1] === ".";
+    }
+
+    function sniToApp(sni) {
+      if (!sni) return "Unknown";
+      const s = sni.toLowerCase();
+      if (s.includes("youtube") || s.includes("ytimg") || matchesDomain(s, "youtu.be") || s.includes("yt3.ggpht")) return "YouTube";
+      if (s.includes("google") || s.includes("gstatic") || s.includes("googleapis") || s.includes("ggpht") || s.includes("gvt1")) return "Google";
+      if (s.includes("facebook") || s.includes("fbcdn") || matchesDomain(s, "fb.com") || s.includes("fbsbx") || matchesDomain(s, "meta.com")) return "Facebook";
+      if (s.includes("instagram") || s.includes("cdninstagram")) return "Instagram";
+      if (s.includes("whatsapp") || matchesDomain(s, "wa.me")) return "WhatsApp";
+      if (s.includes("twitter") || s.includes("twimg") || matchesDomain(s, "x.com") || matchesDomain(s, "t.co")) return "Twitter/X";
+      if (s.includes("netflix") || s.includes("nflxvideo") || s.includes("nflximg")) return "Netflix";
+      if (s.includes("amazon") || s.includes("amazonaws") || s.includes("cloudfront") || s.includes("aws")) return "Amazon";
+      if (s.includes("microsoft") || s.includes("msn.com") || s.includes("office") || s.includes("azure") || s.includes("live.com") || s.includes("outlook") || s.includes("bing")) return "Microsoft";
+      if (s.includes("apple") || s.includes("icloud") || s.includes("mzstatic") || s.includes("itunes")) return "Apple";
+      if (s.includes("telegram") || matchesDomain(s, "t.me")) return "Telegram";
+      if (s.includes("tiktok") || s.includes("tiktokcdn") || s.includes("musical.ly") || s.includes("bytedance")) return "TikTok";
+      if (s.includes("spotify") || s.includes("scdn.co")) return "Spotify";
+      if (s.includes("zoom")) return "Zoom";
+      if (s.includes("discord") || s.includes("discordapp")) return "Discord";
+      if (s.includes("github") || s.includes("githubusercontent")) return "GitHub";
+      if (s.includes("cloudflare") || s.includes("cf-")) return "Cloudflare";
+      return "HTTPS";
+    }
+
+    function readU16BE(buf, off) { return (buf[off] << 8) | buf[off + 1]; }
+
+    function extractTLS_SNI(payload) {
+      if (payload.length < 44) return null;
+      if (payload[0] !== 0x16) return null; // Handshake
+      if (payload[5] !== 0x01) return null; // Client Hello
+      let off = 43;
+      if (off >= payload.length) return null;
+      const sidLen = payload[off];
+      off += 1 + sidLen;
+      if (off + 2 > payload.length) return null;
+      const cipherLen = readU16BE(payload, off);
+      off += 2 + cipherLen;
+      if (off >= payload.length) return null;
+      const compLen = payload[off];
+      off += 1 + compLen;
+      if (off + 2 > payload.length) return null;
+      const extLen = readU16BE(payload, off);
+      off += 2;
+      const extEnd = Math.min(payload.length, off + extLen);
+      while (off + 4 <= extEnd) {
+        const extType = readU16BE(payload, off);
+        const extDataLen = readU16BE(payload, off + 2);
+        off += 4;
+        if (off + extDataLen > extEnd) break;
+        if (extType === 0x0000 && extDataLen >= 5) {
+          const sniLen = readU16BE(payload, off + 3);
+          if (off + 5 + sniLen <= extEnd) {
+            return new TextDecoder().decode(payload.slice(off + 5, off + 5 + sniLen));
+          }
+        }
+        off += extDataLen;
+      }
+      return null;
+    }
+
+    function extractHTTPHost(payload) {
+      if (payload.length < 16) return null;
+      const txt = new TextDecoder("ascii", { fatal: false }).decode(payload.slice(0, Math.min(payload.length, 512)));
+      if (!/^(GET|POST|PUT|HEAD|DELETE|OPTIONS)\s/i.test(txt)) return null;
+      const m = txt.match(/\r\nHost:\s*([^\r\n:]+)/i);
+      return m ? m[1].trim() : null;
+    }
+
+    function ipToStr(b0, b1, b2, b3) { return `${b0}.${b1}.${b2}.${b3}`; }
+
+    function hashFiveTuple(srcIp, dstIp, srcPort, dstPort, proto) {
+      const s = `${srcIp}:${srcPort}->${dstIp}:${dstPort}/${proto}`;
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h >>> 0;
+    }
+
+    function parsePcapBytes(bytes, fileName) {
+      if (bytes.length < 24) throw new Error("File too small to be a valid PCAP.");
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const magicLE = dv.getUint32(0, true);
+      const magicBE = dv.getUint32(0, false);
+      let le = true;
+      if (magicLE === 0xa1b2c3d4 || magicLE === 0xa1b23c4d) le = true;
+      else if (magicBE === 0xa1b2c3d4 || magicBE === 0xa1b23c4d) le = false;
+      else throw new Error("Unsupported PCAP magic number.");
+
+      const globalHeader = bytes.slice(0, 24);
+      const packets = [];
+      let offset = 24;
+      let id = 1;
+
+      while (offset + 16 <= bytes.length) {
+        const tsSec = dv.getUint32(offset, le);
+        const tsUsec = dv.getUint32(offset + 4, le);
+        const inclLen = dv.getUint32(offset + 8, le);
+        const origLen = dv.getUint32(offset + 12, le);
+        const pktHeader = bytes.slice(offset, offset + 16);
+        offset += 16;
+        if (offset + inclLen > bytes.length) break;
+        const data = bytes.slice(offset, offset + inclLen);
+        offset += inclLen;
+
+        if (data.length < 34) continue;
+        const etherType = (data[12] << 8) | data[13];
+        if (etherType !== 0x0800) continue;
+
+        const ipOff = 14;
+        const ihl = (data[ipOff] & 0x0f) * 4;
+        const proto = data[ipOff + 9];
+        if (proto !== 6 && proto !== 17) continue;
+
+        const srcIp = ipToStr(data[ipOff + 12], data[ipOff + 13], data[ipOff + 14], data[ipOff + 15]);
+        const dstIp = ipToStr(data[ipOff + 16], data[ipOff + 17], data[ipOff + 18], data[ipOff + 19]);
+        const trOff = ipOff + ihl;
+        if (trOff + 8 > data.length) continue;
+
+        const srcPort = (data[trOff] << 8) | data[trOff + 1];
+        const dstPort = (data[trOff + 2] << 8) | data[trOff + 3];
+
+        let payloadOff = trOff + 8;
+        let tcpFlags = 0;
+        if (proto === 6) {
+          if (trOff + 20 > data.length) continue;
+          const dataOff = ((data[trOff + 12] >> 4) & 0x0f) * 4;
+          tcpFlags = data[trOff + 13];
+          payloadOff = trOff + dataOff;
+        }
+
+        const payload = payloadOff < data.length ? data.slice(payloadOff) : new Uint8Array(0);
+        const sni = (proto === 6 && dstPort === 443) ? extractTLS_SNI(payload) : null;
+        const httpHost = (!sni && proto === 6 && dstPort === 80) ? extractHTTPHost(payload) : null;
+
+        packets.push({
+          id: id++,
+          tsSec,
+          tsUsec,
+          origLen,
+          pktHeader,
+          raw: data,
+          srcIp,
+          dstIp,
+          srcPort,
+          dstPort,
+          proto,
+          protoName: proto === 6 ? "TCP" : "UDP",
+          tupleKey: `${srcIp}:${srcPort}->${dstIp}:${dstPort}/${proto}`,
+          sni: sni || httpHost || "",
+          payloadLen: payload.length,
+          tcpFlags
+        });
+      }
+
+      return { fileName, globalHeader, packets };
+    }
+
+    function isBlocked(srcIp, app, sni) {
+      for (const r of rules) {
+        if (r.type === "ip" && srcIp === r.value) return true;
+        if (r.type === "app" && app.toLowerCase() === r.value.toLowerCase()) return true;
+        if (r.type === "domain" && sni.toLowerCase().includes(r.value.toLowerCase())) return true;
+      }
+      return false;
+    }
+
+    function runSimulation() {
+      if (!parsedCapture) return;
+      const lbs = Math.max(1, Math.min(8, parseInt(document.getElementById("lbCount").value || "2", 10)));
+      const fpsPerLb = Math.max(1, Math.min(8, parseInt(document.getElementById("fpPerLb").value || "2", 10)));
+      const totalFps = lbs * fpsPerLb;
+
+      const ruleFlags = rules.map(r => `--block-${r.type} ${r.value}`).join(" ");
+      document.getElementById("cliPreview").value =
+        `./netsentinel_dpi ${parsedCapture.fileName} filtered.pcap --lbs ${lbs} --fps ${fpsPerLb}${ruleFlags ? " " + ruleFlags : ""}`;
+
+      const flows = new Map();
+      const lbCounts = new Array(lbs).fill(0);
+      const fpCounts = new Array(totalFps).fill(0);
+      const appCounts = new Map();
+      const detectedSnis = new Map();
+      const packetResults = [];
+
+      let totalBytes = 0, tcpCount = 0, udpCount = 0, fwdCount = 0, dropCount = 0;
+
+      for (const p of parsedCapture.packets) {
+        totalBytes += p.raw.length;
+        if (p.proto === 6) tcpCount++; else udpCount++;
+
+        const h = hashFiveTuple(p.srcIp, p.dstIp, p.srcPort, p.dstPort, p.proto);
+        const lbIdx = h % lbs;
+        const fpIdx = lbIdx * fpsPerLb + (h % fpsPerLb);
+        lbCounts[lbIdx]++;
+        fpCounts[fpIdx]++;
+
+        let flow = flows.get(p.tupleKey);
+        if (!flow) {
+          flow = {
+            tupleKey: p.tupleKey,
+            srcIp: p.srcIp, dstIp: p.dstIp,
+            srcPort: p.srcPort, dstPort: p.dstPort,
+            protoName: p.protoName,
+            app: "Unknown",
+            sni: "",
+            packets: 0,
+            bytes: 0,
+            blocked: false,
+            fpIdx
+          };
+          flows.set(p.tupleKey, flow);
+        }
+
+        flow.packets++;
+        flow.bytes += p.raw.length;
+
+        if ((flow.app === "Unknown" || flow.app === "HTTPS") && !flow.sni) {
+          if (p.sni) {
+            flow.sni = p.sni;
+            flow.app = (p.dstPort === 80) ? (sniToApp(p.sni) === "HTTPS" ? "HTTP" : sniToApp(p.sni)) : sniToApp(p.sni);
+            detectedSnis.set(flow.sni, flow.app);
+          } else if (p.dstPort === 53 || p.srcPort === 53) {
+            flow.app = "DNS";
+          } else if (p.dstPort === 443) {
+            flow.app = "HTTPS";
+          } else if (p.dstPort === 80) {
+            flow.app = "HTTP";
+          }
+        }
+
+        if (!flow.blocked && isBlocked(flow.srcIp, flow.app, flow.sni)) {
+          flow.blocked = true;
+        }
+
+        appCounts.set(flow.app, (appCounts.get(flow.app) || 0) + 1);
+        if (flow.blocked) dropCount++; else fwdCount++;
+
+        packetResults.push({
+          ...p,
+          app: flow.app,
+          flowSni: flow.sni,
+          blocked: flow.blocked,
+          lbIdx,
+          fpIdx
+        });
+      }
+
+      lastSimulation = {
+        totalPackets: parsedCapture.packets.length,
+        totalBytes, tcpCount, udpCount, fwdCount, dropCount,
+        flows: Array.from(flows.values()),
+        lbCounts, fpCounts, appCounts, detectedSnis, packetResults, lbs, fpsPerLb
+      };
+
+      renderResults();
+    }
+
+    function renderRules() {
+      const chips = document.getElementById("ruleChips");
+      chips.innerHTML = "";
+      rules.forEach((r, idx) => {
+        const el = document.createElement("span");
+        el.className = "chip";
+        el.innerHTML = `--block-${r.type} <strong>${r.value}</strong> <button title="Remove">&times;</button>`;
+        el.querySelector("button").onclick = () => { rules.splice(idx, 1); renderRules(); runSimulation(); };
+        chips.appendChild(el);
+      });
+      document.getElementById("ruleCount").textContent = `${rules.length} active rule${rules.length === 1 ? "" : "s"}`;
+    }
+
+    function renderResults() {
+      const s = lastSimulation;
+      if (!s) return;
+
+      document.getElementById("btnDownloadPcap").disabled = false;
+      document.getElementById("stTotal").textContent = s.totalPackets;
+      document.getElementById("stBytes").textContent = s.totalBytes.toLocaleString();
+      document.getElementById("stProto").textContent = `${s.tcpCount} / ${s.udpCount}`;
+      document.getElementById("stFlows").textContent = s.flows.length;
+      document.getElementById("stFwd").textContent = s.fwdCount;
+      document.getElementById("stDrop").textContent = s.dropCount;
+
+      document.getElementById("archReader").textContent = `${s.totalPackets} pkts`;
+      document.getElementById("archLbs").textContent = `${s.lbs} LB threads`;
+      document.getElementById("archFps").textContent = `${s.lbs * s.fpsPerLb} FP threads`;
+      document.getElementById("archOut").textContent = `${s.fwdCount} written`;
+      document.getElementById("threadSummary").textContent = `${s.lbs} LBs / ${s.lbs * s.fpsPerLb} FPs`;
+
+      // App Breakdown
+      const appSorted = Array.from(s.appCounts.entries()).sort((a, b) => b[1] - a[1]);
+      document.getElementById("appSummary").textContent = `${appSorted.length} classes`;
+      const blockedApps = new Set(rules.filter(r => r.type === "app").map(r => r.value.toLowerCase()));
+      const appBars = document.getElementById("appBars");
+      appBars.innerHTML = appSorted.map(([app, count]) => {
+        const pct = s.totalPackets ? (100 * count / s.totalPackets) : 0;
+        const isBlk = blockedApps.has(app.toLowerCase());
+        return `<div class="bar-row">
+          <span class="mono">${app}${isBlk ? " *" : ""}</span>
+          <div class="bar-track"><div class="bar-fill ${isBlk ? "blocked" : ""}" style="width:${Math.max(pct, 2)}%"></div></div>
+          <span class="mono" style="text-align:right">${count} (${pct.toFixed(1)}%)</span>
+        </div>`;
+      }).join("");
+
+      // SNIs
+      const snis = Array.from(s.detectedSnis.entries());
+      document.getElementById("sniCount").textContent = `${snis.length} domains`;
+      document.getElementById("sniList").innerHTML = snis.map(([dom, app]) =>
+        `<div class="sni-tag">${dom} &rarr; <span>${app}</span></div>`
+      ).join("") || `<span style="color:var(--muted);font-size:0.84rem">No SNI or HTTP Host headers detected.</span>`;
+
+      // Thread distribution
+      const threadBars = document.getElementById("threadBars");
+      const lbHtml = s.lbCounts.map((c, i) => {
+        const pct = s.totalPackets ? (100 * c / s.totalPackets) : 0;
+        return `<div class="bar-row">
+          <span class="mono">LB${i}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <span class="mono" style="text-align:right">${c} pkts</span>
+        </div>`;
+      }).join("");
+      const fpHtml = s.fpCounts.map((c, i) => {
+        const pct = s.totalPackets ? (100 * c / s.totalPackets) : 0;
+        return `<div class="bar-row">
+          <span class="mono">FP${i}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <span class="mono" style="text-align:right">${c} pkts</span>
+        </div>`;
+      }).join("");
+      threadBars.innerHTML = lbHtml + `<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">` + fpHtml;
+
+      renderTable();
+    }
+
+    function renderTable() {
+      const s = lastSimulation;
+      if (!s) return;
+      const wrap = document.getElementById("tableWrap");
+      if (activeTab === "flows") {
+        document.getElementById("tableCount").textContent = `${s.flows.length} unique 5-tuple flows`;
+        wrap.innerHTML = `<table>
+          <thead><tr><th>Source</th><th>Destination</th><th>Proto</th><th>App</th><th>SNI / Host</th><th>Worker</th><th>Pkts</th><th>Bytes</th><th>Action</th></tr></thead>
+          <tbody>${s.flows.map(f => `<tr>
+            <td class="mono">${f.srcIp}:${f.srcPort}</td>
+            <td class="mono">${f.dstIp}:${f.dstPort}</td>
+            <td class="mono">${f.protoName}</td>
+            <td><span class="pill app">${f.app}</span></td>
+            <td class="mono">${f.sni || "—"}</td>
+            <td class="mono">FP${f.fpIdx}</td>
+            <td class="mono">${f.packets}</td>
+            <td class="mono">${f.bytes}</td>
+            <td><span class="pill ${f.blocked ? "drop" : "fwd"}">${f.blocked ? "DROPPED" : "FORWARDED"}</span></td>
+          </tr>`).join("")}</tbody>
+        </table>`;
+      } else {
+        document.getElementById("tableCount").textContent = `${s.packetResults.length} dissected packets`;
+        wrap.innerHTML = `<table>
+          <thead><tr><th>#</th><th>Source</th><th>Destination</th><th>Proto</th><th>Len</th><th>Extracted SNI/Host</th><th>Class</th><th>Route</th><th>Verdict</th></tr></thead>
+          <tbody>${s.packetResults.map(p => `<tr>
+            <td class="mono">${p.id}</td>
+            <td class="mono">${p.srcIp}:${p.srcPort}</td>
+            <td class="mono">${p.dstIp}:${p.dstPort}</td>
+            <td class="mono">${p.protoName}</td>
+            <td class="mono">${p.raw.length}B</td>
+            <td class="mono">${p.sni || p.flowSni || "—"}</td>
+            <td><span class="pill app">${p.app}</span></td>
+            <td class="mono">LB${p.lbIdx} &rarr; FP${p.fpIdx}</td>
+            <td><span class="pill ${p.blocked ? "drop" : "fwd"}">${p.blocked ? "DROP" : "FWD"}</span></td>
+          </tr>`).join("")}</tbody>
+        </table>`;
+      }
+    }
+
+    function loadBytes(bytes, name) {
+      try {
+        parsedCapture = parsePcapBytes(bytes, name);
+        document.getElementById("fileLabel").textContent = `${name} (${parsedCapture.packets.length} pkts)`;
+        runSimulation();
+      } catch (err) {
+        alert("Failed to parse PCAP: " + err.message);
+      }
+    }
+
+    document.getElementById("btnSample").onclick = () => {
+      loadBytes(b64ToBytes(SAMPLE_PCAP_B64), "test_dpi.pcap");
+    };
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    dropzone.onclick = () => fileInput.click();
+    dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add("dragover"); };
+    dropzone.ondragleave = () => dropzone.classList.remove("dragover");
+    dropzone.ondrop = async (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (file) loadBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+    };
+    fileInput.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (file) loadBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+    };
+
+    document.getElementById("btnAddRule").onclick = () => {
+      const type = document.getElementById("ruleType").value;
+      const value = document.getElementById("ruleValue").value.trim();
+      if (!value) return;
+      if (!rules.some(r => r.type === type && r.value.toLowerCase() === value.toLowerCase())) {
+        rules.push({ type, value });
+      }
+      renderRules();
+      runSimulation();
+    };
+
+    document.getElementById("btnPresetDefault").onclick = () => {
+      rules.length = 0;
+      rules.push({ type: "app", value: "YouTube" }, { type: "ip", value: "192.168.1.50" });
+      renderRules();
+      runSimulation();
+    };
+
+    document.getElementById("btnClearRules").onclick = () => {
+      rules.length = 0;
+      renderRules();
+      runSimulation();
+    };
+
+    document.getElementById("lbCount").onchange = runSimulation;
+    document.getElementById("fpPerLb").onchange = runSimulation;
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        renderTable();
+      };
+    });
+
+    document.getElementById("btnDownloadPcap").onclick = () => {
+      if (!parsedCapture || !lastSimulation) return;
+      const kept = lastSimulation.packetResults.filter(p => !p.blocked);
+      const chunks = [parsedCapture.globalHeader];
+      let totalLen = 24;
+      for (const p of kept) {
+        chunks.push(p.pktHeader, p.raw);
+        totalLen += p.pktHeader.length + p.raw.length;
+      }
+      const out = new Uint8Array(totalLen);
+      let pos = 0;
+      for (const c of chunks) { out.set(c, pos); pos += c.length; }
+      const blob = new Blob([out], { type: "application/vnd.tcpdump.pcap" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "filtered.pcap";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    renderRules();
+    // Auto-load sample capture on first open so visitors see live data immediately
+    loadBytes(b64ToBytes(SAMPLE_PCAP_B64), "test_dpi.pcap");
+  </script>
+</body>
+</html>

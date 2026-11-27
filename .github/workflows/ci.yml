@@ -1,0 +1,28 @@
+name: Build & Verify NetSentinel-DPI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure & Build with CMake
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+
+      - name: Verify Multi-Threaded Engine on Sample PCAP
+        run: |
+          ./build/netsentinel_dpi test_dpi.pcap filtered.pcap --block-app YouTube --block-ip 192.168.1.50
+          test -f filtered.pcap
+
+      - name: Verify Single-Threaded Engine on Sample PCAP
+        run: |
+          ./build/netsentinel_simple test_dpi.pcap filtered_simple.pcap --block-app TikTok
+          test -f filtered_simple.pcap
